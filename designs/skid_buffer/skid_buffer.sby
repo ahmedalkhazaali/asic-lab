@@ -1,0 +1,17 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+
+[engines]
+smtbmc
+
+[script]
+read -formal skid_buffer.sv
+prep -top skid_buffer
+
+[files]
+skid_buffer.sv
