@@ -9,6 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ github.token }}  # avoids the shared API rate limit
       - uses: actions/setup-python@v5  # after the suite so its python wins
         with:
           python-version: "3.12"
