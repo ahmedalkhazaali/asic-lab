@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 5
+
+[engines]
+smtbmc
+
+[script]
+read -formal axil_regs.sv
+prep -top axil_regs
+
+[files]
+axil_regs.sv

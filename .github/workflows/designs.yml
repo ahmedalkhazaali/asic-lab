@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5  # after the suite so its python wins
         with:
           python-version: "3.12"
-      - run: pip install cocotb pytest
+      - run: pip install cocotb cocotbext-axi pytest
       - name: Lint
         run: for f in designs/*/*.sv; do [[ $f == */tb.sv ]] || verilator --lint-only -Wall "$f"; done
       - name: Formal

@@ -10,6 +10,7 @@ Learning ASIC design and verification in the open: small verified designs, and r
 | [`designs/async_fifo`](designs/async_fifo) | Dual-clock FIFO (Gray pointers, 2-flop sync) | cocotb stream test over 16 clock-ratio and rate combinations |
 | [`designs/skid_buffer`](designs/skid_buffer) | AXI-Stream register slice | formal proof of the AXI handshake rules, constrained-random SystemVerilog testbench (Verilator) |
 | [`designs/rr_arbiter`](designs/rr_arbiter) | Round-robin arbiter | formal proof: one-hot grant, only to requesters, no request waits N cycles |
+| [`designs/axil_regs`](designs/axil_regs) | AXI4-Lite register file with byte strobes | formal proof of the AXI handshake rules, cocotb random access test using [cocotbext-axi](https://github.com/alexforencich/cocotbext-axi) |
 
 All designs are linted with `verilator -Wall` in CI.
 
