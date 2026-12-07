@@ -6,9 +6,13 @@ Learning ASIC design and verification in the open: small verified designs, and r
 
 | Folder | What | Checks |
 |---|---|---|
-| [`designs/fifo`](designs/fifo) | Synchronous FIFO | cocotb random test vs. a queue model, formal proof (SymbiYosys), Verilator lint |
+| [`designs/fifo`](designs/fifo) | Synchronous FIFO | cocotb random test vs. a queue model, formal proof of the count bound |
+| [`designs/async_fifo`](designs/async_fifo) | Dual-clock FIFO (Gray pointers, 2-flop sync) | cocotb stream test over 16 clock-ratio and rate combinations |
+| [`designs/skid_buffer`](designs/skid_buffer) | AXI-Stream register slice | formal proof of the AXI handshake rules, constrained-random SystemVerilog testbench (Verilator) |
 
-[![fifo](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/fifo.yml/badge.svg)](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/fifo.yml)
+All designs are linted with `verilator -Wall` in CI.
+
+[![designs](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/designs.yml/badge.svg)](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/designs.yml)
 
 ## Repros
 

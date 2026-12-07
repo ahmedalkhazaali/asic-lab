@@ -1,0 +1,24 @@
+name: designs
+on:
+  push:
+    paths: [designs/**, .github/workflows/designs.yml]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - uses: actions/setup-python@v5  # after the suite so its python wins
+        with:
+          python-version: "3.12"
+      - run: pip install cocotb pytest
+      - name: Lint
+        run: for f in designs/*/*.sv; do [[ $f == */tb.sv ]] || verilator --lint-only -Wall "$f"; done
+      - name: Formal
+        run: for f in designs/*/*.sby; do (cd "$(dirname "$f")" && sby -f "$(basename "$f")"); done
+      - name: cocotb
+        run: pytest -q designs
+      - name: SystemVerilog testbench
+        working-directory: designs/skid_buffer
+        run: verilator --binary --timing tb.sv skid_buffer.sv --top tb && obj_dir/Vtb
