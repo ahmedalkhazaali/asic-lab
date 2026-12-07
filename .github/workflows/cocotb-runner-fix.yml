@@ -1,0 +1,31 @@
+name: cocotb runner test() without build()
+on: [push, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cocotb: [upstream-master, fix-branch]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ahmedalkhazaali/cocotb
+          ref: fix-runner-test-without-build
+          path: cocotb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Install cocotb
+        run: |
+          if [ "${{ matrix.cocotb }}" = fix-branch ]; then pip install ./cocotb
+          else pip install git+https://github.com/cocotb/cocotb.git; fi
+          pip install pytest
+      - name: The new regression test
+        working-directory: cocotb
+        run: python -m pytest -p no:cacheprovider tests/pytest/test_runner.py -k test_test_without_build -v
+      - name: The rest of test_runner.py
+        if: matrix.cocotb == 'fix-branch'
+        working-directory: cocotb
+        run: python -m pytest -p no:cacheprovider tests/pytest/test_runner.py -v
