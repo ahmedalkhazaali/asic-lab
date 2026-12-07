@@ -1,0 +1,12 @@
+[options]
+mode prove
+
+[engines]
+smtbmc
+
+[script]
+read -formal rr_arbiter.sv
+prep -top rr_arbiter
+
+[files]
+rr_arbiter.sv
