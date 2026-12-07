@@ -2,6 +2,14 @@
 
 Learning ASIC design and verification in the open: small verified designs, and reproductions of bugs in open-source chip tools.
 
+## Designs
+
+| Folder | What | Checks |
+|---|---|---|
+| [`designs/fifo`](designs/fifo) | Synchronous FIFO | cocotb random test vs. a queue model, formal proof (SymbiYosys), Verilator lint |
+
+[![fifo](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/fifo.yml/badge.svg)](https://github.com/ahmedalkhazaali/asic-lab/actions/workflows/fifo.yml)
+
 ## Repros
 
 | Folder | Upstream issue | Status |

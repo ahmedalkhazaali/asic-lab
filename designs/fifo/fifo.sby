@@ -1,0 +1,12 @@
+[options]
+mode prove
+
+[engines]
+smtbmc
+
+[script]
+read -formal fifo.sv
+prep -top fifo
+
+[files]
+fifo.sv
