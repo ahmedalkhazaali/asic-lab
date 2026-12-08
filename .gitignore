@@ -6,3 +6,5 @@ results.xml
 # sby and verilator output
 designs/*/*/
 *.result.xml
+# chip viewer build
+site/

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asic-lab chip</title>
+<meta name="claude:search" content="An interactive die view of the asic-lab hardware designs after synthesis with Yosys. Each block is drawn as its real gate-level cells, ordered by logic depth, on a dark silicon die with bond pads. Hover a gate to trace its fan-in and fan-out wires; pick a block to see its ports, cell mix and verification checks. Like a chip floorplan or layout viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* VOICE work: a technical viewer for engineers, exact and quiet
+   IDEA a die photo under the microscope, with the layout tool's inspector beside it
+   PICTURE the whole die: package, bond pads, one block per design, every gate a tile
+   COLOUR white ground, near-black package, violet silicon; copper flops, teal muxes, lilac gates
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT title and legend across the top, die left with inspector right; stacked under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0d14);--ink:light-dark(#15131c,#ecebf2);--mute:light-dark(#5d5970,#a19cb6);--line:light-dark(#e3e1ea,#2a2737);--soft:light-dark(#f4f3f8,#18161f);--flop:#f08a4b;--mux:#43c6a8;--gate:#a99be6;--pick:light-dark(#5b3fd6,#b9a8ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);text-wrap:balance;max-width:20ch}
+h2{font-size:26px}
+.lead{color:var(--mute);max-width:68ch;margin:12px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:14px}
+.key i,.bar i{display:inline-block}
+.key i{width:12px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.flop{background:var(--flop)}.mux{background:var(--mux)}.gate{background:var(--gate)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;margin-top:28px;align-items:start}
+.fig{position:relative;border-radius:14px;overflow:hidden;background:#1b1a22;cursor:crosshair}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.panel{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--soft)}
+.panel p{margin:6px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.tags li{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+dt{font-size:13px;color:var(--mute)}
+dd{margin:0;font:600 26px/1.1 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.bar i{height:100%}
+.hover{font-size:14px;min-height:3em;margin:14px 0 4px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.scroll{overflow:auto;max-height:240px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rows{display:grid;gap:4px;margin-top:16px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:14px;align-items:center;width:100%;min-height:44px;padding:6px 10px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row:hover{background:var(--soft)}
+.row[aria-pressed=true]{border-color:var(--pick)}
+.row:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+.row b{font-weight:600;overflow-wrap:anywhere}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+a{color:var(--pick)}
+code{font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:7em minmax(0,1fr) 3.2em;gap:10px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1 id="title">asic-lab on one die</h1>
+      <p class="lead">Every design in <a href="https://github.com/ahmedalkhazaali/asic-lab">asic-lab</a>, synthesized by Yosys to generic gates and placed on one die. Inside a block, gates run left to right by logic depth, with flip-flops in the first columns. Hover or tap a gate to trace its wires.</p>
+    </div>
+    <ul class="key">
+      <li><i class="flop"></i>Flip-flop</li>
+      <li><i class="mux"></i>Mux</li>
+      <li><i class="gate"></i>Logic gate</li>
+    </ul>
+  </div>
+  <div class="main">
+    <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+    <aside class="panel" aria-live="polite">
+      <h2 id="pn"></h2>
+      <p id="pa"></p>
+      <ul class="tags" id="pc"></ul>
+      <dl>
+        <div><dt>Cells</dt><dd id="sc"></dd></div>
+        <div><dt>Flip-flops</dt><dd id="sf"></dd></div>
+        <div><dt>Logic depth</dt><dd id="sd"></dd></div>
+        <div><dt>Port bits</dt><dd id="sp"></dd></div>
+      </dl>
+      <div class="bar" id="pb"></div>
+      <p class="hover" id="ph"></p>
+      <div class="scroll"><table><thead><tr><th>Port</th><th>Direction</th><th>Bits</th></tr></thead><tbody id="pt"></tbody></table></div>
+    </aside>
+  </div>
+</header>
+<section class="band">
+  <h2>Blocks by size</h2>
+  <div class="rows" id="rows"></div>
+</section>
+<footer class="band foot">Built by <code>chip/build.py</code> from the Verilog in <code>designs/</code>: <code>yosys synth -flatten</code>, then each cell's fan-in from the netlist. Positions are a drawing, not a real placement.</footer>
+<script>
+{
+  const B = /*CHIP*/[];
+  const kind = t => t.includes('DFF') ? 'flop' : t.includes('MUX') ? 'mux' : 'gate';
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const $ = id => document.getElementById(id);
+  const PAD = 1, HEAD = 3, GAP = 2, RING = 4;
+
+  // Lay out each block: one column per logic level, wrapped at `rows`.
+  for (const b of B) {
+    const n = b.cells.length, rows = Math.max(5, Math.ceil(Math.sqrt(n * 0.6)));
+    const order = b.cells.map((_, i) => i).sort((i, j) => b.cells[i][1] - b.cells[j][1] || b.cells[i][0] - b.cells[j][0]);
+    b.pos = []; b.at = new Map(); b.fanout = b.cells.map(() => []);
+    let col = 0, row = 0, last = 0;
+    for (const i of order) {
+      const lv = b.cells[i][1];
+      if ((lv !== last && row) || row === rows) { col++; row = 0; }
+      b.pos[i] = [col, row]; b.at.set(col + ',' + row, i); row++; last = lv;
+    }
+    b.fanin.forEach((srcs, i) => srcs.forEach(j => b.fanout[j].push(i)));
+    b.kind = b.cells.map(c => kind(b.types[c[0]]));
+    b.count = { flop: 0, mux: 0, gate: 0 };
+    b.kind.forEach(k => b.count[k]++);
+    b.depth = Math.max(0, ...b.cells.map(c => c[1]));
+    b.w = Math.max(col + 1, 9) + 2 * PAD; b.h = rows + HEAD + PAD;
+  }
+
+  // Skyline-pack the blocks, tallest first: each drops to the lowest spot it fits.
+  const area = B.reduce((a, b) => a + (b.w + GAP) * (b.h + GAP), 0);
+  const dieW = Math.max(Math.ceil(Math.sqrt(area) * 1.35), ...B.map(b => b.w + GAP));
+  const sky = new Array(dieW).fill(0);
+  let used = 0, depth = 0;
+  for (const b of [...B].sort((p, q) => q.h - p.h)) {
+    let best = 0, top = Infinity;
+    for (let x = 0; x + b.w <= dieW; x++) {
+      const t = Math.max(...sky.slice(x, x + b.w + GAP));
+      if (t < top) { top = t; best = x; }
+    }
+    sky.fill(top + b.h + GAP, best, best + b.w + GAP);
+    b.x = RING + best; b.y = RING + top;
+    used = Math.max(used, best + b.w); depth = Math.max(depth, top + b.h);
+  }
+  const W = used + 2 * RING, H = depth + 2 * RING;
+  const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
+  fig.style.aspectRatio = `${W} / ${H}`;
+
+  let sel = B.reduce((a, b) => b.cells.length > a.cells.length ? b : a), hov = null, s = 1;
+  const COL = { flop: '#f08a4b', mux: '#43c6a8', gate: '#a99be6' };
+  const centre = (b, i) => [(b.x + PAD + b.pos[i][0] + 0.5) * s, (b.y + HEAD + b.pos[i][1] + 0.5) * s];
+
+  function draw() {
+    const r = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    s = r.width / W;
+    ctx.fillStyle = '#1b1a22'; ctx.fillRect(0, 0, r.width, r.height);
+    const g = ctx.createLinearGradient(0, 0, r.width, r.height);
+    g.addColorStop(0, '#332c4d'); g.addColorStop(1, '#221d36');
+    ctx.fillStyle = g; ctx.fillRect(RING * s * 0.5, RING * s * 0.5, (W - RING) * s, (H - RING) * s);
+    ctx.fillStyle = '#c9a64a';  // bond pads
+    for (let p = RING; p < W - RING; p += 2.5) for (const py of [RING * 0.15, H - RING * 0.4]) ctx.fillRect(p * s, py * s, s * 1.4, s * RING * 0.25);
+    for (let p = RING; p < H - RING; p += 2.5) for (const px of [RING * 0.15, W - RING * 0.4]) ctx.fillRect(px * s, p * s, s * RING * 0.25, s * 1.4);
+    for (const b of B) {
+      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(b.x * s, b.y * s, b.w * s, b.h * s);
+      ctx.strokeStyle = b === sel ? '#c9b8ff' : 'rgba(255,255,255,.18)'; ctx.lineWidth = b === sel ? 2 : 1;
+      ctx.strokeRect(b.x * s + .5, b.y * s + .5, b.w * s - 1, b.h * s - 1);
+      ctx.fillStyle = '#eeeaf8'; ctx.font = `600 ${Math.min(14, Math.max(10, s * 1.6))}px Inter, sans-serif`;
+      ctx.fillText(b.name, (b.x + PAD) * s, (b.y + HEAD * 0.62) * s);
+      const cell = Math.max(1, s * 0.78), dim = hov && hov.b === b;
+      b.pos.forEach(([c, rw], i) => {
+        ctx.globalAlpha = dim && hov.i !== i && !b.fanin[hov.i].includes(i) && !b.fanout[hov.i].includes(i) ? 0.35 : 1;
+        ctx.fillStyle = COL[b.kind[i]];
+        ctx.fillRect((b.x + PAD + c) * s, (b.y + HEAD + rw) * s, cell, cell);
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (hov) {
+      const { b, i } = hov, [hx, hy] = centre(b, i);
+      ctx.lineWidth = 1.25;
+      for (const [list, colour] of [[b.fanin[i], '#ffd9a8'], [b.fanout[i], '#b8fff0']]) {
+        ctx.strokeStyle = colour; ctx.beginPath();
+        for (const j of list) { const [jx, jy] = centre(b, j); ctx.moveTo(hx, hy); ctx.lineTo(jx, jy); }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.strokeRect(hx - s * 0.7, hy - s * 0.7, s * 1.4, s * 1.4);
+    }
+  }
+
+  function hoverText() {
+    if (!hov || hov.b !== sel) return 'Hover or tap a gate in this block to trace its wires: amber to its inputs, mint to the cells it drives.';
+    const { b, i } = hov, t = b.types[b.cells[i][0]];
+    return `<b>${esc(t)}</b> at logic level ${b.cells[i][1]}: driven by ${b.fanin[i].length} cell${b.fanin[i].length === 1 ? '' : 's'}, drives ${b.fanout[i].length}.`;
+  }
+
+  function panel() {
+    const b = sel, n = b.cells.length;
+    $('pn').textContent = b.name;
+    $('pa').textContent = b.about;
+    $('pc').innerHTML = b.checks.map(c => `<li>${esc(c)}</li>`).join('');
+    $('sc').textContent = n.toLocaleString();
+    $('sf').textContent = b.count.flop;
+    $('sd').textContent = b.depth;
+    $('sp').textContent = b.ports.reduce((a, p) => a + p[2], 0);
+    $('pb').innerHTML = ['flop', 'mux', 'gate'].map(k => `<i class="${k}" style="width:${b.count[k] / n * 100}%" title="${k}: ${b.count[k]}"></i>`).join('');
+    $('ph').innerHTML = hoverText();
+    $('pt').innerHTML = b.ports.map(([nm, d, w]) => `<tr><td><code>${esc(nm)}</code></td><td>${esc(d)}</td><td>${w}</td></tr>`).join('');
+    for (const el of document.querySelectorAll('.row')) el.setAttribute('aria-pressed', el.dataset.b === b.name);
+  }
+
+  const big = Math.max(...B.map(b => b.cells.length));
+  $('rows').innerHTML = [...B].sort((p, q) => q.cells.length - p.cells.length).map(b =>
+    `<button class="row" data-b="${esc(b.name)}"><b>${esc(b.name)}</b><span class="bar" style="width:${b.cells.length / big * 100}%">${
+      ['flop', 'mux', 'gate'].map(k => `<i class="${k}" style="width:${b.count[k] / b.cells.length * 100}%"></i>`).join('')
+    }</span><span>${b.cells.length}</span></button>`).join('');
+  const total = B.reduce((a, b) => a + b.cells.length, 0);
+  $('title').textContent = `${total.toLocaleString()} gates across ${B.length} verified blocks`;
+
+  function pick(e) {
+    const r = cv.getBoundingClientRect(), ux = (e.clientX - r.left) / s, uy = (e.clientY - r.top) / s;
+    const b = B.find(b => ux >= b.x && ux < b.x + b.w && uy >= b.y && uy < b.y + b.h);
+    const i = b && b.at.get(Math.floor(ux - b.x - PAD) + ',' + Math.floor(uy - b.y - HEAD));
+    return { b, i };
+  }
+  cv.addEventListener('mousemove', e => {
+    const { b, i } = pick(e), next = i === undefined ? null : { b, i };
+    if (next?.b === hov?.b && next?.i === hov?.i) return;
+    hov = next; if (hov) sel = hov.b; draw(); panel();
+  });
+  cv.addEventListener('mouseleave', () => { hov = null; draw(); panel(); });
+  cv.addEventListener('click', e => {
+    const { b, i } = pick(e);
+    if (!b) return;
+    sel = b; hov = i === undefined ? null : { b, i }; draw(); panel();
+  });
+  $('rows').addEventListener('click', e => {
+    const row = e.target.closest('.row');
+    if (!row) return;
+    sel = B.find(b => b.name === row.dataset.b); hov = null; draw(); panel();
+  });
+
+  const ro = new ResizeObserver(draw);
+  ro.observe(fig);
+  panel();
+}
+</script>
+</body>
+</html>

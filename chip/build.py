@@ -1,0 +1,84 @@
+"""Synthesize every design with Yosys and write the chip viewer to site/index.html."""
+
+import json
+import subprocess
+import tempfile
+from functools import cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def synth(sv):
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp, "net.json").as_posix()
+        script = f"read_verilog -sv {sv.as_posix()}; synth -flatten -top {sv.stem}; write_json {out}"
+        subprocess.run(["yosys", "-q", "-p", script], check=True)
+        return json.loads(Path(out).read_text())["modules"][sv.stem]
+
+
+def block(sv):
+    net = synth(sv)
+    cells = list(net["cells"].values())
+
+    def pins(cell, direction):
+        dirs = cell["port_directions"]
+        return {
+            b
+            for p, bits in cell["connections"].items()
+            if dirs[p] == direction
+            for b in bits
+        }
+
+    driver = {b: i for i, c in enumerate(cells) for b in pins(c, "output")}
+    fanin = [
+        sorted({driver[b] for b in pins(c, "input") if b in driver}) for c in cells
+    ]
+
+    @cache
+    def level(i):  # flops start a path, so they sit at level 0
+        if "DFF" in cells[i]["type"]:
+            return 0
+        return 1 + max((level(j) for j in fanin[i]), default=0)
+
+    types = sorted({c["type"] for c in cells})
+    folder = sv.parent
+    checks = [
+        name
+        for name, found in [
+            ("formal", any(folder.glob("*.sby"))),
+            ("cocotb", any(folder.glob("test_*.py"))),
+            ("SystemVerilog testbench", (folder / "tb.sv").exists()),
+        ]
+        if found
+    ]
+    return {
+        "name": sv.stem,
+        "about": sv.read_text(encoding="utf-8").splitlines()[0].lstrip("/ "),
+        "checks": checks,
+        "ports": [[n, p["direction"], len(p["bits"])] for n, p in net["ports"].items()],
+        "types": [t.strip("$_") for t in types],
+        "cells": [[types.index(c["type"]), level(i)] for i, c in enumerate(cells)],
+        "fanin": fanin,
+    }
+
+
+def main():
+    designs = sorted(ROOT.glob("designs/*/*.sv"))
+    blocks = [block(sv) for sv in designs if sv.stem == sv.parent.name]
+    data = json.dumps(blocks, separators=(",", ":")).replace("</", "<\\/")
+    page = (
+        (ROOT / "chip/index.html")
+        .read_text(encoding="utf-8")
+        .replace("/*CHIP*/[]", data)
+    )
+    site = ROOT / "site"
+    site.mkdir(exist_ok=True)
+    (site / "index.html").write_text(page, encoding="utf-8")
+    print(
+        f"{sum(len(b['cells']) for b in blocks)} cells in {len(blocks)} blocks -> site/index.html"
+    )
+
+
+if __name__ == "__main__":
+    main()
