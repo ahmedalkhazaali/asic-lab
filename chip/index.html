@@ -143,7 +143,11 @@ code{font-size:.92em;overflow-wrap:anywhere}
   const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
   fig.style.aspectRatio = `${W} / ${H}`;
 
-  let sel = B.reduce((a, b) => b.cells.length > a.cells.length ? b : a), hov = null, s = 1;
+  // The pinned block comes from a click or the URL (#uart); hover only previews.
+  const fromHash = () => B.find(b => '#' + b.name === location.hash);
+  let pinned = fromHash() || B.reduce((a, b) => b.cells.length > a.cells.length ? b : a);
+  let sel = pinned, hov = null, s = 1;
+  const pin = b => { pinned = sel = b; history.replaceState(null, '', '#' + b.name); };
   const COL = { flop: '#f08a4b', mux: '#43c6a8', gate: '#a99be6' };
   const centre = (b, i) => [(b.x + PAD + b.pos[i][0] + 0.5) * s, (b.y + HEAD + b.pos[i][1] + 0.5) * s];
 
@@ -226,16 +230,20 @@ code{font-size:.92em;overflow-wrap:anywhere}
     if (next?.b === hov?.b && next?.i === hov?.i) return;
     hov = next; if (hov) sel = hov.b; draw(); panel();
   });
-  cv.addEventListener('mouseleave', () => { hov = null; draw(); panel(); });
+  cv.addEventListener('mouseleave', () => { hov = null; sel = pinned; draw(); panel(); });
   cv.addEventListener('click', e => {
     const { b, i } = pick(e);
     if (!b) return;
-    sel = b; hov = i === undefined ? null : { b, i }; draw(); panel();
+    pin(b); hov = i === undefined ? null : { b, i }; draw(); panel();
   });
   $('rows').addEventListener('click', e => {
     const row = e.target.closest('.row');
     if (!row) return;
-    sel = B.find(b => b.name === row.dataset.b); hov = null; draw(); panel();
+    pin(B.find(b => b.name === row.dataset.b)); hov = null; draw(); panel();
+  });
+  addEventListener('hashchange', () => {
+    const b = fromHash();
+    if (b) { pinned = sel = b; hov = null; draw(); panel(); }
   });
 
   const ro = new ResizeObserver(draw);
