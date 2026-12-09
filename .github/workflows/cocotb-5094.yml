@@ -10,8 +10,8 @@ jobs:
         python: ["3.9", "3.12"]
         cocotb: ["cocotb==2.1.0", "git+https://github.com/cocotb/cocotb.git"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y iverilog && iverilog -V 2>&1 | head -1

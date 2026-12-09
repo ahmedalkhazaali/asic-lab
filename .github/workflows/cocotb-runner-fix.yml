@@ -8,12 +8,12 @@ jobs:
       matrix:
         cocotb: [upstream-master, fix-branch]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ahmedalkhazaali/cocotb
           ref: fix-runner-test-without-build
           path: cocotb
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y iverilog
