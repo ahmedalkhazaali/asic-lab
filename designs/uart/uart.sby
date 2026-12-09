@@ -1,0 +1,14 @@
+[options]
+mode bmc
+depth 100
+
+[engines]
+smtbmc
+
+[script]
+read -formal uart.sv
+chparam -set CLKS_PER_BIT 4 uart
+prep -top uart
+
+[files]
+uart.sv

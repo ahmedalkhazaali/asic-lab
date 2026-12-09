@@ -70,4 +70,24 @@ module uart #(
       end
     end else rx_clk <= rx_clk + 1'b1;
   end
+
+`ifdef FORMAL
+  // Loopback: with tx wired to rx, every byte sent arrives intact.
+  logic init = 1;
+  logic [7:0] sent, expected;  // last byte sent; byte of the frame rx is in
+  always_ff @(posedge clk) begin
+    init <= 0;
+    if (tx_valid && tx_ready && !rst) sent <= tx_data;
+    if (rx_bits == 0 && !rx_s) expected <= sent;
+  end
+
+  always_comb begin
+    if (init) assume (rst);
+    assume (rx == tx);
+    if (!init && tx_ready) assert (tx);
+    if (!init && rx_valid) assert (rx_data == expected && !rx_err);
+  end
+
+  always_ff @(posedge clk) if (!init) cover (rx_valid);
+`endif
 endmodule
