@@ -8,3 +8,4 @@ designs/*/*/
 *.result.xml
 # chip viewer build
 site/
+coverage.dat

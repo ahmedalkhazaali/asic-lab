@@ -21,8 +21,10 @@ jobs:
         run: for f in designs/*/*.sby; do (cd "$(dirname "$f")" && sby -f "$(basename "$f")"); done
       - name: cocotb
         run: pytest -q designs
-      - name: SystemVerilog testbenches  # with any C reference model in the folder, over DPI-C
+      - name: SystemVerilog testbenches, 100% line and toggle coverage  # plus any C model, over DPI-C
         run: |
           for tb in designs/*/tb.sv; do
-            (cd "$(dirname "$tb")" && verilator --binary --timing tb.sv "$(basename "$PWD").sv" $(ls *.c 2>/dev/null) --top tb && obj_dir/Vtb)
+            (cd "$(dirname "$tb")" && d="$(basename "$PWD")" &&
+              verilator --binary --timing --coverage-line --coverage-toggle tb.sv "$d.sv" $(ls *.c 2>/dev/null) --top tb &&
+              obj_dir/Vtb && python3 ../coverage.py coverage.dat "$d.sv")
           done

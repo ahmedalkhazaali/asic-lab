@@ -3,7 +3,7 @@
 #include "svdpi.h"
 
 enum { TRUNCATED = 1, VLAN = 2, IPV4 = 4, CSUM_OK = 8, L4 = 16, ETH = 32 };
-enum { MAX_LEN = 2048 };
+enum { MAX_LEN = 1 << 17 };
 
 static uint64_t be(const uint8_t *p, int n) {
     uint64_t v = 0;
@@ -66,7 +66,7 @@ void ref_parse(const svOpenArrayHandle pkt, int len, unsigned char *flags,
     uint16_t vid = 0, et = 0, sp = 0, dp = 0;
     uint8_t pr = 0;
     uint32_t si = 0, di = 0;
-    uint8_t p[MAX_LEN];
+    static uint8_t p[MAX_LEN];
     if (len > MAX_LEN) len = MAX_LEN;
     for (int i = 0; i < len; i++) p[i] = *(const uint8_t *)svGetArrElemPtr1(pkt, i);
     *flags = (unsigned char)parse(p, len, &dm, &sm, &vid, &et, &pr, &si, &di, &sp, &dp);

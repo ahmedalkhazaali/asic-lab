@@ -27,8 +27,11 @@ module pkt_parser (
   logic [12:0] frag;
   logic [20:0] sum;  // ones' complement sum of the IPv4 header, up to 30 words
 
+  // verilator coverage_off
+  // (constant bits: l3 is 14 or 18, hl a multiple of 4)
   wire  [15:0] l3 = vlan ? 16'd18 : 16'd14;  // where the IPv4 header starts
   wire  [15:0] hl = {10'b0, ihl, 2'b0};  // IPv4 header bytes
+  // verilator coverage_on
   wire  [15:0] r = len - l3;  // offset in the IPv4 header (wraps high before it)
   wire  [15:0] r4 = r - hl;  // offset in the TCP/UDP header
   wire         hdr_ok = ver == 4'd4 && ihl >= 4'd5;

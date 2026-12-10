@@ -67,7 +67,7 @@ module tb;
       end
       foreach (ip[i]) p.push_back(ip[i]);
     end
-    repeat ($urandom_range(40)) p.push_back(8'($urandom));
+    repeat ($urandom_range(99) == 0 ? $urandom_range(1500) : $urandom_range(40)) p.push_back(8'($urandom));
     if ($urandom_range(3) == 0) begin
       cut = $urandom_range(p.size(), 1);
       while (p.size() > cut) void'(p.pop_back());
@@ -151,6 +151,15 @@ module tb;
       lens.push_back(p.size());
       send(p);
     end
+    // Longer than the 16-bit length counter: it must saturate, not wrap and lose the headers.
+    p = kat;
+    repeat (70000) p.push_back(8'($urandom));
+    foreach (p[i]) stream.push_back(p[i]);
+    lens.push_back(p.size());
+    send(p);
+    @(posedge clk iff m_valid);
+    if (!(l4 && src_port == 53 && !truncated)) $fatal(1, "64 KB+ packet parsed wrong");
+
     wait (lens.size() == 0);
     @(posedge clk);
 
