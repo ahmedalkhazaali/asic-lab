@@ -23,7 +23,14 @@ Learning ASIC design and verification in the open: small SystemVerilog designs, 
 | [`designs/uart`](designs/uart) | UART, 8N1, mid-bit sampling | bounded formal check (100 cycles): with tx wired to rx, every byte arrives intact; cocotb loopback at 4, 7 and 16 clocks per bit, framing error and glitch rejection |
 | [`designs/pkt_parser`](designs/pkt_parser) | Packet header parser: Ethernet II, 802.1Q VLAN, IPv4 with options and header checksum, TCP/UDP ports | every packet checked against a C reference model over DPI-C: 20,000 random packets plus a known-answer packet, 0 mismatches; mutation-tested |
 
-CI lints every design with `verilator -Wall`, runs every `*.sby` proof, every cocotb test, then every SystemVerilog testbench on Verilator.
+CI lints every design with `verilator -Wall`, runs every `*.sby` proof, every cocotb test, then every SystemVerilog testbench on Verilator with coverage. [`designs/coverage.py`](designs/coverage.py) reads Verilator's `coverage.dat` and fails the build if any line or toggle point in the design was never hit:
+
+| Design | Line coverage | Toggle coverage |
+|---|---|---|
+| pkt_parser | 32/32 (100%) | 684/684 (100%) |
+| skid_buffer | 6/6 (100%) | 62/62 (100%) |
+
+Getting the parser to 100% took two more tests: jumbo payloads to toggle the length counter's upper bits, and a 70,000-byte packet that drives it into saturation (it must stop at 65,535, not wrap and lose the headers). Two wires with bits that are constant by construction are waived with `coverage_off`.
 
 ## Checking RTL against a C model
 
