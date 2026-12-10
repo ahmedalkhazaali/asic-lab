@@ -49,6 +49,7 @@ def block(sv):
             ("formal", any(folder.glob("*.sby"))),
             ("cocotb", any(folder.glob("test_*.py"))),
             ("SystemVerilog testbench", (folder / "tb.sv").exists()),
+            ("C reference model (DPI-C)", any(folder.glob("*.c"))),
         ]
         if found
     ]

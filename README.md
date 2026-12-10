@@ -21,8 +21,23 @@ Learning ASIC design and verification in the open: small SystemVerilog designs, 
 | [`designs/rr_arbiter`](designs/rr_arbiter) | Round-robin arbiter | formal proof: one-hot grant, only to requesters, no request waits N cycles |
 | [`designs/axil_regs`](designs/axil_regs) | AXI4-Lite register file with byte strobes | formal proof of the AXI handshake rules, cocotb random access test using [cocotbext-axi](https://github.com/alexforencich/cocotbext-axi) |
 | [`designs/uart`](designs/uart) | UART, 8N1, mid-bit sampling | bounded formal check (100 cycles): with tx wired to rx, every byte arrives intact; cocotb loopback at 4, 7 and 16 clocks per bit, framing error and glitch rejection |
+| [`designs/pkt_parser`](designs/pkt_parser) | Packet header parser: Ethernet II, 802.1Q VLAN, IPv4 with options and header checksum, TCP/UDP ports | every packet checked against a C reference model over DPI-C: 20,000 random packets plus a known-answer packet, 0 mismatches; mutation-tested |
 
-CI lints every design with `verilator -Wall`, runs every `*.sby` proof, then every cocotb test.
+CI lints every design with `verilator -Wall`, runs every `*.sby` proof, every cocotb test, then every SystemVerilog testbench on Verilator.
+
+## Checking RTL against a C model
+
+[`designs/pkt_parser`](designs/pkt_parser) is checked the way production networking ASICs are: against a reference model written in C from the spec.
+
+- [`ref_model.c`](designs/pkt_parser/ref_model.c) parses a packet from its bytes, the simple way. [`tb.sv`](designs/pkt_parser/tb.sv) calls it through DPI-C (`import "DPI-C" function void ref_parse(...)`) and compares it with the RTL, field by field, on every packet.
+- Packets are random but shaped to reach every path: VLAN tags, IPv4 with options, bad versions and IHLs, bad checksums, fragments, TCP, UDP, other protocols, and packets cut off mid-header. Each case is a coverage bin, and the test fails if any bin is never hit.
+- A known-answer packet (a real IPv4/UDP header with checksum `0xb861`) catches mistakes the RTL and the model could share.
+- **Mutation testing**: 5 bugs injected into the RTL, one at a time (off-by-one on the TCP/UDP length check, fragment offset checked on 8 of its 13 bits, checksum skipping IPv4 options, checksum skipping the first byte, VLAN ID byte order): all 5 caught. Two more turned out to be equivalent, i.e. unable to change any output: dropping the checksum's second end-around carry (the sum is under 2^21, so it can never yield `0xffff`; that logic was removed) and swapping bytes within checksum words (the ones' complement sum doesn't depend on byte order, RFC 1071).
+
+```
+cd designs/pkt_parser
+verilator --binary --timing tb.sv pkt_parser.sv ref_model.c --top tb && obj_dir/Vtb
+```
 
 ## Run it locally
 
