@@ -1,0 +1,24 @@
+[tasks]
+prove
+bmc
+cover
+
+[options]
+multiclock on
+prove: mode prove
+prove: depth 5
+bmc: mode bmc
+bmc: depth 30
+cover: mode cover
+cover: depth 40
+
+[engines]
+smtbmc
+
+[script]
+read -formal async_fifo.sv
+~prove: chparam -set AW 2 async_fifo
+prep -top async_fifo
+
+[files]
+async_fifo.sv

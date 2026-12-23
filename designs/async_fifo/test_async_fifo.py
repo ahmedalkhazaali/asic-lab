@@ -54,6 +54,36 @@ async def stream(dut, wper, rper, wrate, rrate):
     await reader(dut, sent, rrate)
 
 
+@cocotb.test()
+async def fill_reset_fill(dut):
+    """Holds exactly 2**AW words; resetting both sides empties it."""
+    cocotb.start_soon(Clock(dut.wclk, 10, "ns").start())
+    cocotb.start_soon(Clock(dut.rclk, 23, "ns").start())
+
+    async def fill():
+        words = deque()
+        await FallingEdge(dut.wclk)
+        while not dut.full.value:
+            words.append(random.getrandbits(len(dut.din)))
+            dut.wr_en.value, dut.din.value = 1, words[-1]
+            await FallingEdge(dut.wclk)
+        dut.wr_en.value = 0
+        return words
+
+    await reset(dut)
+    await fill()
+    await reset(dut)
+    assert dut.empty.value and not dut.full.value
+    sent = await fill()
+    assert len(sent) == 2**dut.AW.value.to_unsigned()
+    await ClockCycles(dut.rclk, 3, rising=False)
+    dut.rd_en.value = 1
+    while not dut.empty.value:
+        assert dut.dout.value == sent.popleft()
+        await FallingEdge(dut.rclk)
+    assert not sent, "empty with words left"
+
+
 def test_async_fifo(tmp_path):
     here = Path(__file__).parent
     runner = get_runner("icarus")
