@@ -43,7 +43,6 @@ module skid_buffer #(
 
   // AXI: once valid, hold valid and data until ready.
   always_ff @(posedge clk) begin
-    if (!init && !$past(rst) && $past(s_valid && !s_ready)) assume (s_valid && $stable(s_data));
     if (!init && !$past(rst) && $past(m_valid && !m_ready)) assert (m_valid && $stable(m_data));
     if (!init) cover (parked && m_ready);
   end
