@@ -8,5 +8,8 @@ runner fails before starting the simulator, even when `hdl_toplevel_lang` is giv
 AttributeError: 'Icarus' object has no attribute '_vhdl_sources'
 ```
 
+(On `769c406b` the missing attribute is `_sources`; same cause.)
+
 Fix and regression test: branch [`fix-runner-test-without-build`](https://github.com/ahmedalkhazaali/cocotb/tree/fix-runner-test-without-build).
-CI here runs the new test against upstream master (expected to fail) and the fix branch (expected to pass).
+CI here runs the new test weekly on both. The fix branch must pass. Upstream master must fail with this
+`AttributeError`: the job goes red if the test starts passing there (time to retire the check) or fails some other way.
