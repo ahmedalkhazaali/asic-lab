@@ -30,6 +30,7 @@ module rr_arbiter #(
     logic [$clog2(N):0] waited;
     always_ff @(posedge clk) waited <= rst || !req[i] || grant[i] ? 0 : waited + 1;
     always_comb if (!init) assert (waited < N);
+    always_ff @(posedge clk) if (!init) cover (waited == N - 1);  // the bound is tight
   end
 `endif
 endmodule
