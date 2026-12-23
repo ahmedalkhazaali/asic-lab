@@ -74,12 +74,12 @@ module tb;
     end
   endfunction
 
-  task automatic send(byte unsigned p[$]);
+  task automatic send(byte unsigned p[$], input bit last = 1);
     foreach (p[i]) begin
       while ($urandom_range(3) == 0) @(posedge clk);
       s_valid <= 1;
       s_data  <= p[i];
-      s_last  <= i == p.size() - 1;
+      s_last  <= last && i == p.size() - 1;
       @(posedge clk iff s_ready);
       s_valid <= 0;
       s_last  <= 0;
@@ -133,6 +133,13 @@ module tb;
   initial begin
     byte unsigned p[$];
     repeat (2) @(posedge clk);
+    rst <= 0;
+
+    // A reset in the middle of a packet: the next one must parse as if nothing came before it.
+    p = kat[0:22];
+    send(p, .last(0));
+    rst <= 1;
+    @(posedge clk);
     rst <= 0;
 
     stream = kat;
