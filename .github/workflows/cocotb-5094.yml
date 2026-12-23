@@ -1,5 +1,8 @@
 name: cocotb-5094 repro
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths: [repros/cocotb-5094/**, .github/workflows/cocotb-5094.yml]
+  workflow_dispatch:
 jobs:
   repro:
     runs-on: ${{ matrix.os }}
