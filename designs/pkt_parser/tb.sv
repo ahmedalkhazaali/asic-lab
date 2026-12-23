@@ -8,11 +8,11 @@ module tb;
     output shortint unsigned src_port, output shortint unsigned dst_port);
 
   localparam int N = 20000;
-  localparam int TRUNC = 0, VLAN = 1, IPV4 = 2, CSUM = 3, L4 = 4, ETH = 5;  // ref_parse flag bits
+  localparam int TRUNC = 0, VLAN = 1, IPV4 = 2, CSUM = 3, L4 = 4, ETH = 5, FRAGMENT = 6;  // ref_parse flag bits
 
   logic clk = 0, rst = 1, s_valid = 0, s_last = 0;
   logic [7:0] s_data = 0;
-  logic s_ready, m_valid, truncated, vlan, ipv4, csum_ok, l4;
+  logic s_ready, m_valid, truncated, vlan, ipv4, csum_ok, fragment, l4;
   logic [47:0] dst_mac, src_mac;
   logic [11:0] vlan_id;
   logic [15:0] ethertype, src_port, dst_port;
@@ -98,7 +98,7 @@ module tb;
       p = new[lens.pop_front()];
       foreach (p[i]) p[i] = stream.pop_front();
       ref_parse(p, p.size(), f, dm, sm, vid, et, pr, si, di, sp, dp);
-      bad = {truncated, vlan, ipv4, l4} != {f[TRUNC], f[VLAN], f[IPV4], f[L4]};
+      bad = {truncated, vlan, ipv4, fragment, l4} != {f[TRUNC], f[VLAN], f[IPV4], f[FRAGMENT], f[L4]};
       if (f[ETH]) bad |= dst_mac != dm[47:0] || src_mac != sm[47:0] || ethertype != et;
       if (f[ETH] && f[VLAN]) bad |= vlan_id != vid[11:0];
       if (f[IPV4]) bad |= csum_ok != f[CSUM] || proto != pr || src_ip != si || dst_ip != di;
@@ -119,6 +119,7 @@ module tb;
       if (f[IPV4] && p.size() > 0 && (p[f[VLAN] ? 18 : 14] & 8'hf) > 5) hits["ipv4 options"]++;
       if (f[IPV4] && !f[CSUM]) hits["bad checksum"]++;
       if (f[IPV4] && !f[L4]) hits["ipv4, no ports"]++;
+      if (f[FRAGMENT] && f[L4]) hits["first fragment"]++;
       if (f[L4] && pr == 6) hits["tcp"]++;
       if (f[L4] && pr == 17) hits["udp"]++;
     end
@@ -146,7 +147,7 @@ module tb;
     lens.push_back(kat.size());
     send(kat);
     @(posedge clk iff m_valid);
-    if (!(ipv4 && csum_ok && l4 && !vlan && !truncated && dst_mac == 48'h0011_2233_4455 &&
+    if (!(ipv4 && csum_ok && l4 && !fragment && !vlan && !truncated && dst_mac == 48'h0011_2233_4455 &&
           src_mac == 48'h6677_8899_aabb && proto == 17 && src_ip == 32'hc0a8_0001 &&
           dst_ip == 32'hc0a8_00c7 && src_port == 53 && dst_port == 16'he12a))
       $fatal(1, "known-answer packet parsed wrong");
@@ -171,7 +172,7 @@ module tb;
     @(posedge clk);
 
     foreach (hits[bin]) $display("  %-16s %0d", bin, hits[bin]);
-    if (hits.size() != 9) $fatal(1, "a coverage bin was never hit");
+    if (hits.size() != 10) $fatal(1, "a coverage bin was never hit");
     if (mismatches != 0) $fatal(1, "%0d of %0d packets disagree with the C model", mismatches, checked);
     $display("PASS: %0d packets match the C model, 0 mismatches", checked);
     $finish;

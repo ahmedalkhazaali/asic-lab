@@ -11,6 +11,7 @@ module pkt_parser (
     output logic        vlan,
     output logic        ipv4,       // a complete IPv4 header with version 4 and IHL >= 5
     output logic        csum_ok,    // the IPv4 header checksum is right
+    output logic        fragment,   // any IPv4 fragment, the first one included
     output logic        l4,         // TCP or UDP, first fragment, both ports present
     output logic [47:0] dst_mac,
     output logic [47:0] src_mac,
@@ -24,6 +25,7 @@ module pkt_parser (
 );
   logic [15:0] len;  // bytes so far
   logic [ 3:0] ver, ihl;
+  logic        more;  // more fragments follow
   logic [12:0] frag;
   logic [20:0] sum;  // ones' complement sum of the IPv4 header, up to 30 words
 
@@ -45,6 +47,7 @@ module pkt_parser (
       vlan <= 0;
       ver <= 0;
       ihl <= 0;
+      more <= 0;
       frag <= 0;
       sum <= 0;
     end else if (take) begin
@@ -57,7 +60,7 @@ module pkt_parser (
       else if (vlan && len < 18) ethertype <= {ethertype[7:0], s_data};
       if (len == 13 && {ethertype[7:0], s_data} == 16'h8100) vlan <= 1;
       if (r == 0) {ver, ihl} <= s_data;
-      if (r == 6) frag[12:8] <= s_data[4:0];
+      if (r == 6) {more, frag[12:8]} <= s_data[5:0];
       if (r == 7) frag[7:0] <= s_data;
       if (r == 9) proto <= s_data;
       if (r >= 12 && r < 16) src_ip <= {src_ip[23:0], s_data};
@@ -74,6 +77,7 @@ module pkt_parser (
   wire eth_ok = len >= l3;
   wire is_ip = ethertype == 16'h0800;
   assign ipv4 = eth_ok && is_ip && hdr_ok && len >= l3 + hl;
+  assign fragment = ipv4 && (more || frag != 0);
   assign l4 = ipv4 && ports && len >= l3 + hl + 4;
   assign truncated = !eth_ok || is_ip && (len < l3 + 20 || hdr_ok && len < l3 + hl)
                      || ipv4 && ports && len < l3 + hl + 4;
