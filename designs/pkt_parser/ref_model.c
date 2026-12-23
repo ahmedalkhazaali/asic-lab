@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include "svdpi.h"
 
-enum { TRUNCATED = 1, VLAN = 2, IPV4 = 4, CSUM_OK = 8, L4 = 16, ETH = 32 };
+enum { TRUNCATED = 1, VLAN = 2, IPV4 = 4, CSUM_OK = 8, L4 = 16, ETH = 32, FRAGMENT = 64 };
 enum { MAX_LEN = 1 << 17 };
 
 static uint64_t be(const uint8_t *p, int n) {
@@ -45,6 +45,7 @@ static unsigned parse(const uint8_t *p, int len, uint64_t *dst_mac, uint64_t *sr
     *proto = ip[9];
     *src_ip = (uint32_t)be(ip + 12, 4);
     *dst_ip = (uint32_t)be(ip + 16, 4);
+    if (be(ip + 6, 2) & 0x3fff) flags |= FRAGMENT;  // more fragments, or an offset
     int first_fragment = (be(ip + 6, 2) & 0x1fff) == 0;
     if (!first_fragment || (*proto != 6 && *proto != 17)) return flags;
     if (len < l3 + hl + 4) return flags | TRUNCATED;
