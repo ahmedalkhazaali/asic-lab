@@ -96,7 +96,7 @@ code{font-size:.92em;overflow-wrap:anywhere}
   <h2>Blocks by size</h2>
   <div class="rows" id="rows"></div>
 </section>
-<footer class="band foot">Built by <code>chip/build.py</code> from the Verilog in <code>designs/</code>: <code>yosys synth -flatten</code>, then each cell's fan-in from the netlist. Positions are a drawing, not a real placement.</footer>
+<footer class="band foot">Built by <code>chip/build.py</code> from the Verilog in <code>designs/</code>: <code>yosys synth -flatten</code>, then each cell's fan-in from the netlist. Positions are a drawing, not a real placement. <code>ecmp_switch</code> is drawn with 2 outputs and 8-byte queues, because its queues become flip-flops here.</footer>
 <script>
 {
   const B = /*CHIP*/[];
