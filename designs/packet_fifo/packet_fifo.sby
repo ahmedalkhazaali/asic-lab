@@ -1,0 +1,18 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+cover: depth 60
+
+[engines]
+smtbmc
+
+[script]
+read -formal packet_fifo.sv
+prep -top packet_fifo
+
+[files]
+packet_fifo.sv
