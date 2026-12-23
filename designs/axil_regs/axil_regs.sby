@@ -1,9 +1,14 @@
+[tasks]
+prove
+cover
+
 [options]
-mode prove
-depth 5
+prove: mode prove
+prove: depth 5
+cover: mode cover
 
 [engines]
-smtbmc
+smtbmc bitwuzla
 
 [script]
 read -formal axil_regs.sv
