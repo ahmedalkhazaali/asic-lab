@@ -2,7 +2,8 @@
 module ecmp_switch #(
     parameter int NI = 2,
     parameter int NE = 4,
-    parameter int AW = 11  // each queue holds 2**AW bytes
+    parameter int AW = 11,  // each queue holds 2**AW bytes
+    parameter int TIER = 0  // 0 to 3, different for switches in series
 ) (
     input  logic                clk,
     input  logic                rst,
@@ -72,8 +73,9 @@ module ecmp_switch #(
     logic [PW-1:0] port;
     logic [31:0] crc;
     always_comb for (int b = 0; b < 32; b++) crc[b] = CRC_ZERO[b] ^ (^(key & CRC_SETS[104*b+:104]));
-    wire [31:0] scaled = crc[31:16] * 32'(NE);
-    wire unused_crc = &{crc[15:0], scaled[31:16+PW], scaled[15:0]};
+    wire [15:0] hash = 16'({crc, crc} >> (48 - 8 * TIER));  // 16 bits of the CRC, other ones in each tier
+    wire [31:0] scaled = hash * 32'(NE);
+    wire unused_crc = &{crc, scaled[31:16+PW], scaled[15:0]};
 
     assign s_ready[i] = !parsed && !keyed && !hashed;
 

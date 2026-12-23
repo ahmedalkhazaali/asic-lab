@@ -46,6 +46,7 @@ MUTANTS = [
     ("ecmp_switch", UVM_TEST, "first fragment hashed with ports", "l4 && !fragment ?", "l4 ?"),
     ("ecmp_switch", UVM_TEST, "forwards a bad checksum", "!(ipv4 && csum_ok)", "!ipv4"),
     ("ecmp_switch", UVM_TEST, "protocol left out of the key", "dst_ip, proto, l4", "dst_ip, 8'b0, l4"),
+    ("ecmp_switch", "pytest test_series.py", "same hash in every tier", "48 - 8 * TIER", "48"),
     ("rr_arbiter", "sby prove", "fixed priority", "= (req & mask) != 0 ? req & mask : req", "= req"),
     ("skid_buffer", "sby prove", "drops the parked beat", "<= parked || s_valid", "<= s_valid"),
     ("uart", "sby prove", "never reports a byte", "rx_valid <= 1;", "rx_valid <= 0;"),
