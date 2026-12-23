@@ -79,7 +79,7 @@ python chip/build.py                  # chip viewer -> site/index.html
 | Folder | Upstream issue | Status |
 |---|---|---|
 | [`repros/cocotb-5094`](repros/cocotb-5094) | [cocotb#5094](https://github.com/cocotb/cocotb/issues/5094): Icarus segfaults when a test ends right after a write | Not reproduced: 0 crashes in 80 CI runs (Icarus 11 and 12, cocotb 2.1.0 and master, Python 3.9 and 3.12) plus 15 local runs on Icarus 14-devel (Windows) |
-| [`repros/cocotb-runner-test-without-build`](repros/cocotb-runner-test-without-build) | `Runner.test()` fails without `build()` (regression on master) | Fix on my fork; CI checks weekly that upstream still fails and the fix still works |
+| [`repros/cocotb-runner-test-without-build`](repros/cocotb-runner-test-without-build) | [cocotb#5979](https://github.com/cocotb/cocotb/issues/5979), opened by another user: `Runner.test()` raises `AttributeError` without `build()` | Reproduced on master. The maintainers don't support this flow for now and want a redesign, so my fork only has a local workaround and a regression test |
 
 Run one locally (needs Icarus Verilog and `pip install cocotb`):
 

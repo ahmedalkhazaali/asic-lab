@@ -1,10 +1,5 @@
 name: cocotb runner test() without build()
-on:
-  push:
-    paths: [repros/cocotb-runner-test-without-build/**, .github/workflows/cocotb-runner-fix.yml]
-  schedule:
-    - cron: "0 6 * * 1"  # weekly, to notice when upstream changes
-  workflow_dispatch:
+on: workflow_dispatch
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -35,10 +30,10 @@ jobs:
           python -m pytest -p no:cacheprovider tests/pytest/test_runner.py -k test_test_without_build -v > log.txt 2>&1 || status=$?
           cat log.txt
           if [ $status = 0 ]; then
-            echo "::error::The regression test passes on upstream master: the bug looks fixed, so retire this check."
+            echo "::error::The regression test passes on upstream master: the behaviour changed, so retire this check."
             exit 1
           elif [ $status = 1 ] && grep -qE "^E +AttributeError: 'Icarus' object has no attribute '_(vhdl_|verilog_)?sources'" log.txt; then
-            echo "::notice::Upstream master still has the bug: Runner.test() without build() raises AttributeError."
+            echo "::notice::As expected on upstream master: Runner.test() without build() raises AttributeError."
           else
             echo "::error::The regression test fails on upstream master, but not with the reported AttributeError."
             exit 1
