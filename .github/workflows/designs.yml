@@ -17,6 +17,11 @@ jobs:
       - run: pip install cocotb cocotbext-axi pytest
       - name: Lint
         run: for f in designs/*/*.sv; do [[ $f == */tb.sv ]] || verilator --lint-only -Wall "$f"; done
+      - name: No combinational path from an input to an output of the AXI designs
+        run: |
+          for d in axil_regs skid_buffer; do
+            yosys -q -p "read_verilog -sv designs/$d/$d.sv; synth -flatten -top $d; delete t:*DFF*; select -assert-none i:* %coe* o:* %i"
+          done
       - name: Formal
         run: for f in designs/*/*.sby; do (cd "$(dirname "$f")" && sby -f "$(basename "$f")"); done
       - name: cocotb
