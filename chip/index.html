@@ -216,8 +216,7 @@ code{font-size:.92em;overflow-wrap:anywhere}
     `<button class="row" data-b="${esc(b.name)}"><b>${esc(b.name)}</b><span class="bar" style="width:${b.cells.length / big * 100}%">${
       ['flop', 'mux', 'gate'].map(k => `<i class="${k}" style="width:${b.count[k] / b.cells.length * 100}%"></i>`).join('')
     }</span><span>${b.cells.length}</span></button>`).join('');
-  const total = B.reduce((a, b) => a + b.cells.length, 0);
-  $('title').textContent = `${total.toLocaleString()} gates across ${B.length} verified blocks`;
+  $('title').textContent = `${B.length} verified blocks, gate by gate`;
 
   function pick(e) {
     const r = cv.getBoundingClientRect(), ux = (e.clientX - r.left) / s, uy = (e.clientY - r.top) / s;
