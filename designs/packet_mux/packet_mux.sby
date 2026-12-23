@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+cover: mode cover
+
+[engines]
+prove: abc pdr
+cover: smtbmc
+
+[script]
+read -formal packet_mux.sv
+read -sv rr_arbiter.sv skid_buffer.sv
+chparam -set N 3 packet_mux
+prep -flatten -top packet_mux
+
+[files]
+packet_mux.sv
+../rr_arbiter/rr_arbiter.sv
+../skid_buffer/skid_buffer.sv
