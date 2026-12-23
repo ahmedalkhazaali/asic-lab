@@ -1,0 +1,18 @@
+name: ppa
+on:
+  push:
+    paths: [designs/**, chip/ppa.py, .github/workflows/ppa.yml]
+  workflow_dispatch:
+jobs:
+  ppa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          github-token: ${{ github.token }}
+      - name: Fetch the sky130 library
+        run: |
+          curl -sSfLO https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/6db8d4d4e61e09480e439870b1e083476d0304ad/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+          echo "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9  sky130_fd_sc_hd__tt_025C_1v80.lib" | sha256sum -c
+      - run: python3 chip/ppa.py sky130_fd_sc_hd__tt_025C_1v80.lib | tee -a "$GITHUB_STEP_SUMMARY"
