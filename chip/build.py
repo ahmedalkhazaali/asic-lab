@@ -7,14 +7,19 @@ from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+RTL = sorted(p for p in ROOT.glob("designs/*/*.sv") if p.stem == p.parent.name)
+# The packet queues become flip-flops here, so draw them small.
+PARAMS = {"ecmp_switch": "-chparam AW 3 -chparam NE 2"}
 
 
 def synth(sv):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp, "net.json").as_posix()
-        script = f"read_verilog -sv {sv.as_posix()}; synth -flatten -top {sv.stem}; write_json {out}"
+        files = " ".join(p.as_posix() for p in RTL)  # a design can use others
+        top = f"{PARAMS.get(sv.stem, '')} -top {sv.stem}"
+        script = f"read_verilog -sv {files}; hierarchy {top}; synth -flatten; write_json {out}"
         subprocess.run(["yosys", "-q", "-p", script], check=True)
-        return json.loads(Path(out).read_text())["modules"][sv.stem]
+        return json.loads(Path(out).read_text())["modules"].popitem()[1]
 
 
 def block(sv):
@@ -49,6 +54,7 @@ def block(sv):
             ("formal", any(folder.glob("*.sby"))),
             ("cocotb", any(folder.glob("test_*.py"))),
             ("SystemVerilog testbench", (folder / "tb.sv").exists()),
+            ("UVM testbench", (folder / "uvm_tb.sv").exists()),
             ("C reference model (DPI-C)", any(folder.glob("*.c"))),
         ]
         if found
@@ -65,8 +71,7 @@ def block(sv):
 
 
 def main():
-    designs = sorted(ROOT.glob("designs/*/*.sv"))
-    blocks = [block(sv) for sv in designs if sv.stem == sv.parent.name]
+    blocks = [block(sv) for sv in RTL]
     data = json.dumps(blocks, separators=(",", ":")).replace("</", "<\\/")
     page = (
         (ROOT / "chip/index.html")
