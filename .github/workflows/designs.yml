@@ -33,3 +33,16 @@ jobs:
               verilator --binary --timing --coverage-line --coverage-toggle tb.sv "$d.sv" $(ls *.c 2>/dev/null) --top tb &&
               obj_dir/Vtb && python3 ../coverage.py coverage.dat "$d.sv")
           done
+  mutants:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install cocotb cocotbext-axi pytest pyuvm
+      - name: Every injected bug must be caught
+        run: python designs/mutants.py
