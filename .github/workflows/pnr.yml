@@ -1,0 +1,25 @@
+name: place-and-route
+on: workflow_dispatch
+jobs:
+  pnr:
+    runs-on: ubuntu-24.04
+    container: openroad/orfs:26Q4-847-g6db8d4d4e
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: ln -s "$GITHUB_WORKSPACE" /repo
+      - name: RTL to GDS
+        run: make -C /OpenROAD-flow-scripts/flow DESIGN_CONFIG=/repo/chip/pnr/config.mk WORK_HOME=/tmp/pnr
+      - name: Area and timing after routing
+        run: |
+          grep -hE '"finish__(timing__setup__(ws|tns)|timing__hold__ws|timing__fmax|design__instance__(area|count|utilization)|power__total)' \
+            /tmp/pnr/logs/sky130hd/ecmp_switch/base/6_report.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pnr
+          path: |
+            /tmp/pnr/reports
+            /tmp/pnr/results/sky130hd/ecmp_switch/base/6_final.*
