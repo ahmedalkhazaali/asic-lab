@@ -72,11 +72,14 @@ module uart #(
   end
 
 `ifdef FORMAL
-  // Loopback: with tx wired to rx, every byte sent arrives intact.
+  // Loopback: with tx wired to rx, every byte sent arrives intact, F_LAT cycles later.
+  localparam int F_LAT = 10 * CLKS_PER_BIT - CLKS_PER_BIT / 2 + 4;
   logic init = 1;
+  logic [F_LAT:1] f_sent;  // f_sent[i]: a byte was accepted i cycles ago
   logic [7:0] sent, expected;  // last byte sent; byte of the frame rx is in
   always_ff @(posedge clk) begin
     init <= 0;
+    f_sent <= rst ? 0 : {f_sent[F_LAT-1:1], tx_valid && tx_ready};
     if (tx_valid && tx_ready && !rst) sent <= tx_data;
     if (rx_bits == 0 && !rx_s) expected <= sent;
   end
@@ -85,9 +88,15 @@ module uart #(
     if (init) assume (rst);
     assume (rx == tx);
     if (!init && tx_ready) assert (tx);
+    if (!init) assert (rx_valid == f_sent[F_LAT]);
     if (!init && rx_valid) assert (rx_data == expected && !rx_err);
   end
 
-  always_ff @(posedge clk) if (!init) cover (rx_valid);
+  // Two different bytes, one after the other.
+  logic f_ca = 0;  // the last byte out was 0xca
+  always_ff @(posedge clk) begin
+    if (rx_valid) f_ca <= !init && rx_data == 8'hca;
+    if (!init) cover (rx_valid && rx_data == 8'h35 && f_ca);
+  end
 `endif
 endmodule

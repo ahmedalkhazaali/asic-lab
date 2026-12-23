@@ -1,9 +1,15 @@
+[tasks]
+prove
+cover
+
 [options]
-mode bmc
-depth 100
+prove: mode prove
+cover: mode cover
+cover: depth 100
 
 [engines]
-smtbmc
+prove: abc pdr
+cover: smtbmc
 
 [script]
 read -formal uart.sv
