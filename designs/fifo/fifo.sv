@@ -36,12 +36,34 @@ module fifo #(
 `ifdef FORMAL
   logic init = 1;
   always_ff @(posedge clk) init <= 0;
+  always_comb if (init) assume (rst);
 
-  always_comb begin
-    if (init) assume (rst);
-    else assert (count <= 2**AW);
+  // Follow one word, any one: the f_n-th word written must be the f_n-th word read.
+  (* anyconst *) logic [AW:0] f_n;
+  logic [AW:0] f_wr, f_rd;  // words written and read so far
+  logic [W-1:0] f_word;
+  wire [AW:0] f_level = f_wr - f_rd;
+  always_ff @(posedge clk) begin
+    if (wr_en && !full && f_wr == f_n) f_word <= din;
+    f_wr <= rst ? 0 : f_wr + (wr_en && !full);
+    f_rd <= rst ? 0 : f_rd + (rd_en && !empty);
   end
 
-  always_ff @(posedge clk) if (!init) cover (full);
+  always_comb if (!init) begin
+    assert (f_level <= 2**AW);
+    assert (count == f_level && full == (f_level == 2**AW) && empty == (f_level == 0));
+    if (!empty && f_rd == f_n) assert (dout == f_word);
+    // For induction: where the followed word is while it waits.
+    assert (wp == f_wr && rp == f_rd);
+    if (f_n - f_rd < f_level) assert (mem[f_n[AW-1:0]] == f_word);
+  end
+
+  logic f_was_full = 0, f_lapped = 0;
+  always_ff @(posedge clk) begin
+    f_was_full <= !rst && (full || f_was_full);
+    f_lapped   <= !rst && (f_was_full && rd_en && !empty && &f_rd || f_lapped);
+    if (!init) cover (f_was_full && empty);
+    if (!init) cover (f_lapped);
+  end
 `endif
 endmodule
