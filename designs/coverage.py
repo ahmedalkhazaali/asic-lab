@@ -21,7 +21,7 @@ def main(dat: str, design: str) -> int:
     name = Path(design).name
     by_kind = defaultdict(list)
     for fields, hits in points(Path(dat)):
-        if fields.get("f") == name:
+        if Path(fields.get("f", "")).name == name:
             by_kind[fields.get("t", "line")].append((int(fields.get("l", 0)), hits))
     if not by_kind:
         print(f"{name}: no coverage points")
